@@ -3,258 +3,75 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HDRify - HDR 图像处理工具</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            color: #333;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-
-        .header {
-            text-align: center;
-            margin-bottom: 40px;
-            color: white;
-        }
-
-        .header h1 {
-            font-size: 3rem;
-            margin-bottom: 10px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
-        }
-
-        .header p {
-            font-size: 1.2rem;
-            opacity: 0.9;
-        }
-
-        .main-content {
-            background: white;
-            border-radius: 20px;
-            padding: 40px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-            margin-bottom: 30px;
-        }
-
-        .upload-area {
-            border: 3px dashed #667eea;
-            border-radius: 15px;
-            padding: 60px 20px;
-            text-align: center;
-            margin-bottom: 30px;
-            transition: all 0.3s ease;
-            cursor: pointer;
-        }
-
-        .upload-area:hover {
-            border-color: #764ba2;
-            background-color: #f8f9ff;
-        }
-
-        .upload-area.dragover {
-            border-color: #764ba2;
-            background-color: #f0f2ff;
-        }
-
-        .upload-icon {
-            font-size: 4rem;
-            color: #667eea;
-            margin-bottom: 20px;
-        }
-
-        .upload-text {
-            font-size: 1.3rem;
-            color: #666;
-            margin-bottom: 15px;
-        }
-
-        .upload-hint {
-            color: #999;
-            font-size: 0.9rem;
-        }
-
-        #fileInput {
-            display: none;
-        }
-
-        .controls {
-            display: none;
-            margin-bottom: 30px;
-        }
-
-        .control-group {
-            margin-bottom: 20px;
-        }
-
-        .control-group label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-            color: #555;
-        }
-
-        .slider-container {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .slider {
-            flex: 1;
-            height: 6px;
-            border-radius: 3px;
-            background: #ddd;
-            outline: none;
-            -webkit-appearance: none;
-        }
-
-        .slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #667eea;
-            cursor: pointer;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-        }
-
-        .slider::-moz-range-thumb {
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #667eea;
-            cursor: pointer;
-            border: none;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-        }
-
-        .value-display {
-            min-width: 60px;
-            text-align: center;
-            font-weight: 600;
-            color: #667eea;
-        }
-
-        .canvas-container {
-            display: none;
-            text-align: center;
-            margin-bottom: 30px;
-        }
-
-        #canvas {
-            max-width: 100%;
-            border-radius: 10px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-        }
-
-        .download-btn {
-            display: none;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            padding: 15px 30px;
-            border-radius: 50px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            margin: 0 auto;
-            display: block;
-        }
-
-        .download-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
-        }
-
-        .footer {
-            text-align: center;
-            color: white;
-            opacity: 0.8;
-        }
-
-        .footer a {
-            color: white;
-            text-decoration: none;
-        }
-
-        .footer a:hover {
-            text-decoration: underline;
-        }
-    </style>
+    <title>HDR 图像处理</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="container">
+    <div class="main-content">
         <div class="header">
-            <h1>HDRify</h1>
-            <p>将普通图片转换为高动态范围 (HDR) 效果</p>
+            <h1>HDR 图像处理工具</h1>
+            <p>基于 WebGL 的高动态范围图像处理</p>
         </div>
 
-        <div class="main-content">
-            <div class="upload-area" id="uploadArea">
-                <div class="upload-icon">📷</div>
-                <div class="upload-text">点击或拖拽图片到这里</div>
-                <div class="upload-hint">支持 JPG, PNG, WebP 格式</div>
-                <input type="file" id="fileInput" accept="image/*">
-            </div>
-
-            <div class="controls" id="controls">
-                <div class="control-group">
-                    <label for="exposure">曝光度</label>
-                    <div class="slider-container">
-                        <input type="range" id="exposure" class="slider" min="-3" max="3" step="0.1" value="0">
-                        <div class="value-display" id="exposureValue">0.0</div>
-                    </div>
-                </div>
-
-                <div class="control-group">
-                    <label for="gamma">伽马值</label>
-                    <div class="slider-container">
-                        <input type="range" id="gamma" class="slider" min="0.1" max="3" step="0.1" value="2.2">
-                        <div class="value-display" id="gammaValue">2.2</div>
-                    </div>
-                </div>
-
-                <div class="control-group">
-                    <label for="saturation">饱和度</label>
-                    <div class="slider-container">
-                        <input type="range" id="saturation" class="slider" min="0" max="2" step="0.1" value="1">
-                        <div class="value-display" id="saturationValue">1.0</div>
-                    </div>
-                </div>
-
-                <div class="control-group">
-                    <label for="contrast">对比度</label>
-                    <div class="slider-container">
-                        <input type="range" id="contrast" class="slider" min="0" max="2" step="0.1" value="1">
-                        <div class="value-display" id="contrastValue">1.0</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="canvas-container" id="canvasContainer">
-                <canvas id="canvas"></canvas>
-            </div>
-
-            <button class="download-btn" id="downloadBtn" style="display: none;">下载 HDR 图片</button>
+        <div id="uploadArea" class="upload-area">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="upload-icon">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <p>点击或拖放图片到此处</p>
+            <p class="upload-hint">支持 JPG, PNG, WebP 格式</p>
+            <input type="file" id="fileInput" accept="image/*" class="file-input">
         </div>
 
-        <div class="footer">
-            <p>基于 WebGL 的 HDR 图像处理</p>
+        <div id="controls" class="controls">
+            <div class="control-group">
+                <div class="control-label">
+                    <span>曝光度</span>
+                    <span id="exposureValue" class="value">0.0</span>
+                </div>
+                <input type="range" id="exposure" class="slider" min="-5" max="5" step="0.1" value="0">
+            </div>
+
+            <div class="control-group">
+                <div class="control-label">
+                    <span>伽马值</span>
+                    <span id="gammaValue" class="value">2.2</span>
+                </div>
+                <input type="range" id="gamma" class="slider" min="0.1" max="4" step="0.1" value="2.2">
+            </div>
+
+            <div class="control-group">
+                <div class="control-label">
+                    <span>饱和度</span>
+                    <span id="saturationValue" class="value">1.0</span>
+                </div>
+                <input type="range" id="saturation" class="slider" min="0" max="2" step="0.1" value="1">
+            </div>
+
+            <div class="control-group">
+                <div class="control-label">
+                    <span>对比度</span>
+                    <span id="contrastValue" class="value">1.0</span>
+                </div>
+                <input type="range" id="contrast" class="slider" min="0.5" max="2" step="0.1" value="1">
+            </div>
+        </div>
+
+        <div id="canvasContainer" class="canvas-container">
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <div class="button-group">
+            <button class="button button-secondary" id="resetBtn">重置参数</button>
+            <button class="button button-primary" id="downloadBtn" style="display: none;">下载 HDR 图片</button>
+        </div>
+
+        <div class="shortcuts-info">
+            <strong>快捷键：</strong>
+            <span>Ctrl+O 打开图片</span> |
+            <span>Ctrl+S 保存图片</span> |
+            <span>Ctrl+R 重置参数</span>
         </div>
     </div>
 

@@ -180,49 +180,39 @@ class HDRApp {
     }
 
     downloadImage() {
-        if (!this.canvas) {
+        if (!this.canvas || !this.processor) {
             return;
         }
 
-        // Create a temporary canvas to flip the image back
-        const tempCanvas = document.createElement('canvas');
-        const tempCtx = tempCanvas.getContext('2d');
-        
-        tempCanvas.width = this.canvas.width;
-        tempCanvas.height = this.canvas.height;
-        
-        // Draw the WebGL canvas to the temporary canvas
-        tempCtx.drawImage(this.canvas, 0, 0);
-        
-        // Create download link
-        tempCanvas.toBlob((blob) => {
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `hdr-processed-${Date.now()}.png`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        }, 'image/png');
+        try {
+            // Create a proper 2D canvas with the processed image
+            const downloadCanvas = this.processor.createDownloadCanvas();
+            
+            // Use the 2D canvas to create blob
+            downloadCanvas.toBlob((blob) => {
+                if (blob) {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `hdr-processed-${Date.now()}.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                } else {
+                    this.showError('下载失败，请重试');
+                }
+            }, 'image/png');
+        } catch (error) {
+            console.error('Download error:', error);
+            this.showError('下载失败，请重试');
+        }
     }
 
     showError(message) {
         // Create error notification
         const errorDiv = document.createElement('div');
-        errorDiv.style.cssText = `
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: #ff4757;
-            color: white;
-            padding: 15px 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(255, 71, 87, 0.3);
-            z-index: 1000;
-            font-weight: 600;
-            max-width: 300px;
-        `;
+        errorDiv.className = 'error-notification';
         errorDiv.textContent = message;
         
         document.body.appendChild(errorDiv);
@@ -259,52 +249,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const app = new HDRApp();
     
     // Add reset button functionality
-    const resetBtn = document.createElement('button');
-    resetBtn.textContent = '重新选择图片';
-    resetBtn.style.cssText = `
-        background: #6c757d;
-        color: white;
-        border: none;
-        padding: 10px 20px;
-        border-radius: 25px;
-        font-size: 0.9rem;
-        cursor: pointer;
-        margin-right: 15px;
-        transition: all 0.3s ease;
-    `;
+    const resetBtn = document.getElementById('resetBtn');
     resetBtn.addEventListener('click', () => {
         app.reset();
     });
-    resetBtn.addEventListener('mouseenter', () => {
-        resetBtn.style.background = '#5a6268';
-    });
-    resetBtn.addEventListener('mouseleave', () => {
-        resetBtn.style.background = '#6c757d';
-    });
-    
-    // Insert reset button before download button
-    const downloadBtn = document.getElementById('downloadBtn');
-    downloadBtn.parentNode.insertBefore(resetBtn, downloadBtn);
-    
-    // Add keyboard shortcuts info
-    const shortcutsInfo = document.createElement('div');
-    shortcutsInfo.style.cssText = `
-        margin-top: 20px;
-        padding: 15px;
-        background: #f8f9fa;
-        border-radius: 8px;
-        font-size: 0.85rem;
-        color: #6c757d;
-        text-align: center;
-    `;
-    shortcutsInfo.innerHTML = `
-        <strong>快捷键：</strong>
-        Ctrl+O 打开图片 |
-        Ctrl+S 保存图片 |
-        Ctrl+R 重置参数
-    `;
-    
-    document.querySelector('.main-content').appendChild(shortcutsInfo);
     
     // Make app globally accessible for debugging
     window.hdrApp = app;

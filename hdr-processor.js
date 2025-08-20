@@ -1,7 +1,8 @@
 class HDRProcessor {
     constructor(canvas) {
         this.canvas = canvas;
-        this.gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+        this.gl = canvas.getContext('webgl', { preserveDrawingBuffer: true }) || 
+                  canvas.getContext('experimental-webgl', { preserveDrawingBuffer: true });
         
         if (!this.gl) {
             throw new Error('WebGL not supported');
@@ -232,6 +233,35 @@ class HDRProcessor {
         const pixels = new Uint8Array(this.canvas.width * this.canvas.height * 4);
         this.gl.readPixels(0, 0, this.canvas.width, this.canvas.height, this.gl.RGBA, this.gl.UNSIGNED_BYTE, pixels);
         return pixels;
+    }
+
+    // Create a downloadable canvas with the processed image
+    createDownloadCanvas() {
+        const downloadCanvas = document.createElement('canvas');
+        downloadCanvas.width = this.canvas.width;
+        downloadCanvas.height = this.canvas.height;
+        const ctx = downloadCanvas.getContext('2d');
+        
+        // Get the image data from WebGL canvas
+        const imageData = ctx.createImageData(this.canvas.width, this.canvas.height);
+        const pixels = this.getImageData();
+        
+        // WebGL reads pixels from bottom-left, but canvas expects top-left
+        // So we need to flip the image vertically
+        for (let y = 0; y < this.canvas.height; y++) {
+            for (let x = 0; x < this.canvas.width; x++) {
+                const srcIndex = ((this.canvas.height - 1 - y) * this.canvas.width + x) * 4;
+                const dstIndex = (y * this.canvas.width + x) * 4;
+                
+                imageData.data[dstIndex] = pixels[srcIndex];     // R
+                imageData.data[dstIndex + 1] = pixels[srcIndex + 1]; // G
+                imageData.data[dstIndex + 2] = pixels[srcIndex + 2]; // B
+                imageData.data[dstIndex + 3] = pixels[srcIndex + 3]; // A
+            }
+        }
+        
+        ctx.putImageData(imageData, 0, 0);
+        return downloadCanvas;
     }
 
     destroy() {
